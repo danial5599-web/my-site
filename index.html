@@ -122,14 +122,15 @@
   @media (max-width: 900px) {
     .layout { grid-template-columns: 1fr; min-height: 0; }
     .center { order: -1; }
-    .memes { flex-direction: row; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
-    .meme { flex: 0 0 clamp(130px, 24vw, 220px); min-height: 0; aspect-ratio: 1 / 1; scroll-snap-align: start; }
+    .memes { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .meme { flex: none; min-height: 0; aspect-ratio: 1 / 1; }
     .player { max-width: 100%; }
   }
 
   /* phones */
   @media (max-width: 520px) {
-    .socials { gap: 40px 14px; margin-top: 22px; }
+    .memes { grid-template-columns: repeat(2, 1fr); }
+    .socials { gap: 18px 14px; margin-top: 22px; }
     .social { width: 58px; height: 58px; font-size: 1.6rem; }
     .mal { font-size: 1rem; }
     .game-logo { width: 30px; height: 30px; }
@@ -137,9 +138,10 @@
     .social::after { font-size: .7rem; }
   }
 
-  /* touch screens have no hover, so keep the labels visible */
+  /* touch screens have no hover, so hide the labels (they would overlap) */
   @media (hover: none) {
-    .social::after { opacity: .75; }
+    .social::after { display: none; }
+    .socials { gap: 18px 14px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -205,7 +207,7 @@
 
 <script>
   /* ============ EDIT THESE ============ */
-  const YOUTUBE_VIDEO_ID = "l3lS0lSkV38"; // the part after v= in the song's YouTube link
+  const YOUTUBE_VIDEO_ID = "dQw4w9WgXcQ"; // the part after v= in the song's YouTube link
   const START_SECONDS = 0;                 // start the song at this second
 
   // Put your meme images/GIFs next to index.html (same folder, no subfolder)
