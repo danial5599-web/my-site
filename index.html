@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day's Corner</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root {
+    --bg1: #120a24;
+    --bg2: #2a0f3d;
+    --pink: #ff5fa2;
+    --cyan: #5ff2ff;
+    --text: #f6eaff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    color: var(--text);
+    background: radial-gradient(circle at 20% 10%, var(--bg2), var(--bg1) 70%) fixed;
+    overflow-x: hidden;
+  }
+
+  /* falling petals */
+  .petal {
+    position: fixed; top: -30px; width: 12px; height: 12px;
+    background: var(--pink); opacity: .7;
+    border-radius: 100% 0 100% 0;
+    animation: fall linear infinite;
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(540deg); }
+  }
+
+  /* enter overlay (needed so the browser allows autoplay with sound) */
+  #enter {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; background: rgba(10, 4, 20, .96); cursor: pointer; text-align: center;
+  }
+  #enter h1 {
+    font-size: clamp(2rem, 6vw, 4rem); margin: 0;
+    color: var(--pink); text-shadow: 0 0 20px var(--pink);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  #enter p { margin: 0; opacity: .8; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+
+  /* PC: fill the whole screen */
+  .layout {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr);
+    gap: clamp(12px, 1.6vw, 28px);
+    width: 100%; min-height: 100vh; min-height: 100dvh;
+    padding: clamp(12px, 2vw, 32px);
+    padding-left: max(clamp(12px, 2vw, 32px), env(safe-area-inset-left));
+    padding-right: max(clamp(12px, 2vw, 32px), env(safe-area-inset-right));
+    padding-bottom: max(clamp(24px, 3vw, 40px), env(safe-area-inset-bottom));
+  }
+
+  .memes { display: flex; flex-direction: column; gap: clamp(10px, 1.4vw, 20px); }
+  .meme {
+    flex: 1 1 0; min-height: 140px;
+    border: 2px solid var(--pink); border-radius: 14px; overflow: hidden;
+    background: #1d1034; box-shadow: 0 0 14px rgba(255, 95, 162, .35);
+    transition: transform .2s, box-shadow .2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .meme:hover { transform: rotate(-2deg) scale(1.04); box-shadow: 0 0 24px var(--cyan); border-color: var(--cyan); }
+  .meme img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .meme .fallback { font-size: 1.4rem; text-align: center; padding: 12px; opacity: .85; }
+  .meme .fallback small { display: block; font-size: .7rem; margin-top: 8px; opacity: .7; }
+
+  .center { text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; }
+  .center h2 {
+    font-size: clamp(1.8rem, 4vw, 3rem); margin: 8px 0 4px;
+    color: var(--cyan); text-shadow: 0 0 14px var(--cyan);
+  }
+  .center .tag { margin: 0 0 18px; opacity: .8; }
+
+  .player {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    max-width: max(320px, calc((100vh - 280px) * 16 / 9));
+    border: 3px solid var(--cyan); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 0 30px rgba(95, 242, 255, .4); background: #000;
+  }
+  .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .socials { display: flex; flex-wrap: wrap; gap: 44px 20px; justify-content: center; margin-top: 30px; padding-bottom: 20px; }
+  .social {
+    position: relative; width: 72px; height: 72px; border-radius: 50%; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; color: #fff; text-decoration: none; cursor: pointer;
+    background: #1d1034; border: 2px solid var(--c);
+    transition: transform .2s, background .2s, box-shadow .2s;
+    font-weight: 800;
+  }
+  .social:hover, .social:focus-visible {
+    transform: translateY(-8px) scale(1.15) rotate(-6deg);
+    background: var(--c); box-shadow: 0 0 26px var(--c); outline: none;
+  }
+  .social::after {
+    content: attr(data-label);
+    position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+    font-size: .8rem; white-space: nowrap; opacity: 0; transition: opacity .2s;
+    font-weight: 600;
+  }
+  .social:hover::after, .social:focus-visible::after { opacity: 1; }
+  .mal { font-size: 1.2rem; letter-spacing: -1px; }
+  .game-logo { width: 38px; height: 38px; filter: brightness(0) invert(1); display: block; }
+
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: #5865F2; color: #fff; padding: 10px 18px; border-radius: 999px;
+    transition: transform .3s; z-index: 50;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* tablet + phone: single column, memes become swipeable strips */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; min-height: 0; }
+    .center { order: -1; }
+    .memes { flex-direction: row; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+    .meme { flex: 0 0 clamp(130px, 24vw, 220px); min-height: 0; aspect-ratio: 1 / 1; scroll-snap-align: start; }
+    .player { max-width: 100%; }
+  }
+
+  /* phones */
+  @media (max-width: 520px) {
+    .socials { gap: 40px 14px; margin-top: 22px; }
+    .social { width: 58px; height: 58px; font-size: 1.6rem; }
+    .mal { font-size: 1rem; }
+    .game-logo { width: 30px; height: 30px; }
+    .social svg { width: 32px; height: 32px; }
+    .social::after { font-size: .7rem; }
+  }
+
+  /* touch screens have no hover, so keep the labels visible */
+  @media (hover: none) {
+    .social::after { opacity: .75; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .petal, #enter h1 { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="enter" role="button" tabindex="0">
+  <h1>&#10047; click to enter &#10047;</h1>
+  <p>(music will play, turn your volume up)</p>
+</div>
+
+<div class="layout">
+  <aside class="memes" id="memesLeft"></aside>
+
+  <main class="center">
+    <h2>Day's Corner</h2>
+    <p class="tag">(&#3665;&#8226;&#768; &#8636; &#8226;&#769;)&#3648;&#10024; welcome, weeb</p>
+
+    <div class="player" id="player"></div>
+
+    <nav class="socials" aria-label="Socials">
+      <a class="social" style="--c:#ff0000" data-label="YouTube" href="https://www.youtube.com/@Dayxx" target="_blank" rel="noopener" aria-label="YouTube">
+        <i class="fa-brands fa-youtube"></i>
+      </a>
+      <a class="social" style="--c:#1d9bf0" data-label="X / Twitter" href="https://x.com/dayxzx" target="_blank" rel="noopener" aria-label="X">
+        <i class="fa-brands fa-x-twitter"></i>
+      </a>
+      <a class="social" style="--c:#fe2c55" data-label="TikTok" href="https://www.tiktok.com/@dayxzx" target="_blank" rel="noopener" aria-label="TikTok">
+        <i class="fa-brands fa-tiktok"></i>
+      </a>
+      <a class="social copy" style="--c:#5865F2" data-label="Discord: Dayxzx (click to copy)" data-copy="Dayxzx" data-name="Discord username" href="#" aria-label="Discord">
+        <i class="fa-brands fa-discord"></i>
+      </a>
+      <a class="social mal" style="--c:#2e51a2" data-label="MyAnimeList" href="https://myanimelist.net/profile/Day" target="_blank" rel="noopener" aria-label="MyAnimeList">
+        MAL
+      </a>
+      <a class="social mal" style="--c:#01b4e4" data-label="MyDramaList" href="https://mydramalist.com/profile/Dayuwu" target="_blank" rel="noopener" aria-label="MyDramaList">
+        MDL
+      </a>
+      <a class="social" style="--c:#00c030" data-label="Letterboxd" href="https://letterboxd.com/dayxz/" target="_blank" rel="noopener" aria-label="Letterboxd">
+        <svg width="40" height="40" viewBox="0 0 40 24" aria-hidden="true">
+          <circle cx="8" cy="12" r="7" fill="#ff8000"/>
+          <circle cx="20" cy="12" r="7" fill="#00e054"/>
+          <circle cx="32" cy="12" r="7" fill="#40bcf4"/>
+        </svg>
+      </a>
+      <a class="social copy" style="--c:#fd4556" data-label="Valorant: Day#0001 (click to copy)" data-copy="Day#0001" data-name="Valorant Riot ID" href="#" aria-label="Valorant Riot ID Day#0001">
+        <svg class="game-logo" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Valorant</title><path d="M23.792 2.152a.252.252 0 0 0-.098.083c-3.384 4.23-6.769 8.46-10.15 12.69-.107.093-.025.288.119.265 2.439.003 4.877 0 7.316.001a.66.66 0 0 0 .552-.25c.774-.967 1.55-1.934 2.324-2.903a.72.72 0 0 0 .144-.49c-.002-3.077 0-6.153-.003-9.23.016-.11-.1-.206-.204-.167zM.077 2.166c-.077.038-.074.132-.076.205.002 3.074.001 6.15.001 9.225a.679.679 0 0 0 .158.463l7.64 9.55c.12.152.308.25.505.247 2.455 0 4.91.003 7.365 0 .142.02.222-.174.116-.265C10.661 15.176 5.526 8.766.4 2.35c-.08-.094-.174-.272-.322-.184z"/></svg>
+      </a>
+      <a class="social copy" style="--c:#c28f2c" data-label="League of Legends: Lust666#EUW (click to copy)" data-copy="Lust666#EUW" data-name="League Riot ID" href="#" aria-label="League of Legends Riot ID Lust666#EUW">
+        <svg class="game-logo" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>League of Legends</title><path d="m1.912 0 1.212 2.474v19.053L1.912 24h14.73l1.337-4.682H8.33V0ZM12 1.516c-.913 0-1.798.112-2.648.312v1.74a9.738 9.738 0 0 1 2.648-.368c5.267 0 9.536 4.184 9.536 9.348a9.203 9.203 0 0 1-2.3 6.086l-.273.954-.602 2.112c2.952-1.993 4.89-5.335 4.89-9.122C23.25 6.468 18.213 1.516 12 1.516Zm0 2.673c-.924 0-1.814.148-2.648.414v13.713h8.817a8.246 8.246 0 0 0 2.36-5.768c0-4.617-3.818-8.359-8.529-8.359zM2.104 7.312A10.858 10.858 0 0 0 .75 12.576c0 1.906.492 3.7 1.355 5.266z"/></svg>
+      </a>
+    </nav>
+  </main>
+
+  <aside class="memes" id="memesRight"></aside>
+</div>
+
+<div id="toast">Discord username copied: Dayxzx</div>
+
+<script>
+  /* ============ EDIT THESE ============ */
+  const YOUTUBE_VIDEO_ID = "l3lS0lSkV38"; // the part after v= in the song's YouTube link
+  const START_SECONDS = 0;                 // start the song at this second
+
+  // Put your meme images/GIFs next to index.html (same folder, no subfolder)
+  // and list the file names here. If a file is missing, a placeholder shows instead.
+  const LEFT_MEMES  = ["left1.gif",  "left2.gif",  "left3.gif",  "left4.gif"];
+  const RIGHT_MEMES = ["right1.gif", "right2.gif", "right3.gif", "right4.gif"];
+  /* ==================================== */
+
+  const KAOMOJI = ["(\u2060\u25D5\u203F\u25D5\u2060)", "(\u30CE\u0CA0\u76CA\u0CA0)\u30CE", "\u0669(\u25D5\u203F\u25D5)\u06F6", "(\u02F5 \u0361\u00B0 \u035C\u0296 \u0361\u00B0\u02F5)", "(\u2267\u25E1\u2266)", "\u30FD(>\u2200<\u2606)\u30CE"];
+
+  function buildMemes(list, el) {
+    list.forEach((src, i) => {
+      const box = document.createElement("div");
+      box.className = "meme";
+      const img = new Image();
+      img.alt = "anime meme";
+      img.onerror = () => {
+        box.innerHTML = '<div class="fallback">' + KAOMOJI[i % KAOMOJI.length] +
+          '<small>add ' + src + '</small></div>';
+      };
+      img.src = src;
+      box.appendChild(img);
+      el.appendChild(box);
+    });
+  }
+  buildMemes(LEFT_MEMES, document.getElementById("memesLeft"));
+  buildMemes(RIGHT_MEMES, document.getElementById("memesRight"));
+
+  // falling petals
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement("div");
+    p.className = "petal";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.animationDuration = 8 + Math.random() * 10 + "s";
+    p.style.animationDelay = -Math.random() * 15 + "s";
+    p.style.transform = "scale(" + (0.6 + Math.random()) + ")";
+    document.body.appendChild(p);
+  }
+
+  // start music on click (browsers only allow autoplay with sound after a click)
+  function enter() {
+    const overlay = document.getElementById("enter");
+    const f = document.createElement("iframe");
+    f.allow = "autoplay; encrypted-media; picture-in-picture";
+    f.allowFullscreen = true;
+    f.src = "https://www.youtube.com/embed/" + YOUTUBE_VIDEO_ID +
+      "?autoplay=1&loop=1&playlist=" + YOUTUBE_VIDEO_ID +
+      "&start=" + START_SECONDS + "&rel=0";
+    document.getElementById("player").appendChild(f);
+    overlay.style.display = "none";
+  }
+  const overlay = document.getElementById("enter");
+  overlay.addEventListener("click", enter);
+  overlay.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") enter(); });
+
+  // discord + riot: click to copy
+  document.querySelectorAll(".copy").forEach(a => {
+    a.addEventListener("click", e => {
+      e.preventDefault();
+      const text = a.dataset.copy;
+      const toast = document.getElementById("toast");
+      const done = () => {
+        toast.textContent = a.dataset.name + " copied: " + text;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2000);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
+      else done();
+    });
+  });
+</script>
+</body>
+</html>
